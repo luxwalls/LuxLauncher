@@ -129,18 +129,16 @@ if (DEBUG_ADDRESS_SANITIZER)
         # NOTE: /INCREMENTAL emits warnings when used on asan'd objects
         add_link_options($<${USE_ASAN_COMPILE_OPTIONS}:/INCREMENTAL:NO>)
     elseif ("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" OR "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
-        message(STATUS "Using Address Sanitizer compile options for GCC/Clang")
+        message(STATUS "Using Address Sanitizer compile options for GCC/Clang frontend")
         add_compile_options(
-                $<${USE_ASAN_COMPILE_OPTIONS}:-fsanitize=address,undefined>
+                $<${USE_ASAN_COMPILE_OPTIONS}:-fsanitize=address>
                 $<${USE_ASAN_COMPILE_OPTIONS}:-fno-omit-frame-pointer>
-                $<${USE_ASAN_COMPILE_OPTIONS}:-fno-sanitize-recover=null>
         )
         add_link_options($<${USE_ASAN_COMPILE_OPTIONS}:-fsanitize=address,undefined>)
     else()
         message(STATUS "Address Sanitizer not available on compiler ${CMAKE_CXX_COMPILER_ID}")
     endif()
 endif()
-
 
 option(ENABLE_LTO "Enable Link Time Optimization" off)
 
@@ -151,16 +149,7 @@ if(ENABLE_LTO)
     if(ipo_supported)
         set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE TRUE)
         set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_MINSIZEREL TRUE)
-        set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELWITHDEBINFO TRUE)
-        if(CMAKE_BUILD_TYPE)
-            if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
-                message(STATUS "IPO / LTO enabled")
-            else()
-                message(STATUS "Not enabling IPO / LTO on debug builds")
-            endif()
-        else()
-            message(STATUS "IPO / LTO will only be enabled for release builds")
-        endif()
+        message(STATUS "IPO / LTO enabled")
     else()
         message(STATUS "IPO / LTO not supported: <${ipo_error}>")
     endif()
@@ -171,19 +160,19 @@ option(BUILD_TESTING "Build the testing tree." ON)
 find_package(ECM NO_MODULE REQUIRED)
 set(CMAKE_MODULE_PATH "${ECM_MODULE_PATH};${CMAKE_MODULE_PATH}")
 
-include(CTest)
+include(Test)
 
-##################################### Set Application options #####################################
+##################################### Set application options #####################################
 
-######## Set URLs ########
+##### Set URLs #####
 set(Launcher_NEWS_RSS_URL "https://prismlauncher.org/feed/feed.xml" CACHE STRING "URL to fetch Prism Launcher's news RSS feed from.")
 set(Launcher_NEWS_OPEN_URL "https://prismlauncher.org/news" CACHE STRING "URL that gets opened when the user clicks 'More News'")
 set(Launcher_WIKI_URL "https://prismlauncher.org/wiki/" CACHE STRING "URL that gets opened when the user clicks 'Launcher Help'")
 set(Launcher_HELP_URL "https://prismlauncher.org/wiki/help-pages/%1" CACHE STRING "URL (with arg %1 to be substituted with page-id) that gets opened when the user requests help in a dialog window")
-set(Launcher_LOGIN_CALLBACK_URL "https://prismlauncher.org/successful-login" CACHE STRING "URL that gets opened when the user successfully logins.")
+set(Launcher_LOGIN_CALLBACK_URL "https://prismlauncher.org/successful-login" CACHE STRING "URL that gets opened when the user successfully logins")
 set(Launcher_LEGACY_FMLLIBS_BASE_URL "https://files.prismlauncher.org/fmllibs/" CACHE STRING "URL for legacy (<=1.5.2) FML Libraries.")
 
-######## Set version numbers ########
+##### Set version numbers #####
 set(Launcher_VERSION_MAJOR 12)
 set(Launcher_VERSION_MINOR 0)
 set(Launcher_VERSION_PATCH 0)
@@ -210,11 +199,13 @@ set(Launcher_META_URL "https://meta.prismlauncher.org/v1/" CACHE STRING "URL to 
 set(Launcher_IMGUR_CLIENT_ID "" CACHE STRING "Client ID you can get from Imgur when you register an application")
 
 # Bug tracker URL
-set(Launcher_BUG_TRACKER_URL "https://github.com/luxwalls/PrismLauncher/issues" CACHE STRING "URL for the bug tracker.")
+set(Launcher_BUG_TRACKER_URL "https://github.com/luxwalls/LuxLauncher/issues" CACHE STRING "URL for the bug tracker.")
 
 # Translations Platform URL
 set(Launcher_TRANSLATIONS_URL "https://hosted.weblate.org/projects/prismlauncher/launcher/" CACHE STRING "URL for the translations platform.")
-set(Launcher_TRANSLATION_FILES_URL "https://i18n.prismlauncher.org/" CACHE STRING "URL for the translations files.")
+
+# Translations files URL
+set(Launcher_TRANSLATIONS_FILES_URL "https://i18n.prismlauncher.org/" CACHE STRING "URL for the translations files.")
 
 # Matrix Space
 set(Launcher_MATRIX_URL "https://prismlauncher.org/matrix" CACHE STRING "URL to the Matrix Space")
@@ -231,17 +222,11 @@ set(Launcher_QT_VERSION_MAJOR "6" CACHE STRING "Major Qt version to build agains
 option(Launcher_USE_PCH "Use precompiled headers where possible" ON)
 
 option(Launcher_WARNING_AS_ERROR "Treat compiler/linker warnings as errors (-Werror)")
-
-if(Launcher_WARNING_AS_ERROR)
-    message(STATUS "Treating all warnings as errors for launcher targets")
-endif()
-
-# Java downloader
-set(Launcher_ENABLE_JAVA_DOWNLOADER_DEFAULT ON)
+option(Launcher_ENABLE_JAVA_DOWNLOADER "Enable downloading Java runtimes for the launcher" ON)
 
 # Although we recommend enabling this, we cannot guarantee binary compatibility on
-# differing Linux/BSD/etc distributions. Downstream packagers should be explicitly opt-ing into this
-# feature if they know it will work with their distribution.
+# differing Linux/BSD/etc distributions. Downstream packagers should be explicitly
+# opting into this feature if they know it will work with their distribution.
 if(UNIX AND NOT APPLE)
     set(Launcher_ENABLE_JAVA_DOWNLOADER_DEFAULT OFF)
 endif()
@@ -253,20 +238,20 @@ option(Launcher_ENABLE_JAVA_DOWNLOADER "Build the java downloader feature" ${Lau
 if(UNIX AND APPLE)
     set(Launcher_GLFW_LIBRARY_NAME "libglfw.dylib" CACHE STRING "Name of native glfw library")
     set(Launcher_OPENAL_LIBRARY_NAME "libopenal.dylib" CACHE STRING "Name of native openal library")
-    set(Launcher_SDL_LIBRARY_NAME "libSDL3.dylib" CACHE STRING "Name of native sdl library")
+    set(Launcher_SDL_LIBRARY_NAME "libSDL3.dylib" CACHE STRING "Name of native SDL library")
 elseif(UNIX)
     set(Launcher_GLFW_LIBRARY_NAME "libglfw.so" CACHE STRING "Name of native glfw library")
     set(Launcher_OPENAL_LIBRARY_NAME "libopenal.so" CACHE STRING "Name of native openal library")
-    set(Launcher_SDL_LIBRARY_NAME "libSDL3.so" CACHE STRING "Name of native sdl library")
+    set(Launcher_SDL_LIBRARY_NAME "libSDL3.so" CACHE STRING "Name of native SDL library")
 elseif(WIN32)
-    set(Launcher_GLFW_LIBRARY_NAME "glfw.dll" CACHE STRING "Name of native glfw library")
+    set(Launcher_GLFW_LIBRARY_NAME "glfw3.dll" CACHE STRING "Name of native glfw library")
     set(Launcher_OPENAL_LIBRARY_NAME "OpenAL.dll" CACHE STRING "Name of native openal library")
-    set(Launcher_SDL_LIBRARY_NAME "SDL3.dll" CACHE STRING "Name of native sdl library")
+    set(Launcher_SDL_LIBRARY_NAME "SDL3.dll" CACHE String "Name of native SDL library")
 endif()
 
-# API Keys
+##### API Keys #####
 # NOTE: These API keys are here for convenience. If you rebrand this software or intend to break the terms of service
-# of these platforms, please change these API keys beforehand.
+# of these platforms, please change these API keys beforehead.
 # Be aware that if you were to use these API keys for malicious purposes they might get revoked, which might cause
 # breakage to thousands of users.
 # If you don't plan to use these features of this software, you can just remove these values.
@@ -301,7 +286,7 @@ message(STATUS "Git refspec: ${Launcher_GIT_REFSPEC}")
 string(TIMESTAMP TODAY "%Y-%m-%d")
 set(Launcher_BUILD_TIMESTAMP "${TODAY}")
 
-################################ 3rd Party Libs ################################
+####################################### 3rd Party Libs #######################################
 
 # Find the required Qt parts
 if(Launcher_QT_VERSION_MAJOR EQUAL 6)
@@ -319,24 +304,14 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             Test
             Widgets
             Xml
-        HINTS
-            C:/Qt/*/*/lib/cmake
-            /opt/qt/*/*/lib/cmake
-            $ENV{MINGW_PREFIX}/opt/qt/*/*/lib/cmake
+            C:/Qt/*/lib/cmake/Qt6
+            $ENV{MINGW_PREFIX}/lib/cmake/Qt6
     )
-    find_package(Qt6 COMPONENTS DBus HINTS /opt/qt/*/*/lib/cmake)
-    list(APPEND Launcher_QT_DBUS Qt6::DBus)
+    find_package(Qt6 COMPONENTS DBus HINTS)
+    list(APPEND Launcher_QT_DBUS ${Qt6::DBus})
 else()
     message(FATAL_ERROR "Qt version ${Launcher_QT_VERSION_MAJOR} is not supported")
 endif()
-
-if(Launcher_QT_VERSION_MAJOR EQUAL 6)
-    set(QT_PLUGINS_DIR  ${QT${QT_VERSION_MAJOR}_INSTALL_PREFIX}/${QT${QT_VERSION_MAJOR}_INSTALL_PLUGINS})
-    set(QT_LIBS_DIR     ${QT${QT_VERSION_MAJOR}_INSTALL_PREFIX}/${QT${QT_VERSION_MAJOR}_INSTALL_LIBS})
-    set(QT_LIBEXECS_DIR ${QT${QT_VERSION_MAJOR}_INSTALL_PREFIX}/${QT${QT_VERSION_MAJOR}_INSTALL_LIBEXECS})
-endif()
-
-find_package(cmark REQUIRED)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(PkgConfig REQUIRED)
@@ -356,7 +331,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 
 # Find libqrencode
-## NOTE(@getchoo): Never use pkg-config with MSVC since the vcpkg port makes our install bundle fail to find the dll
+# NOTE(@getchoo): Never use pkg-config with MSVC since the vcpkg port makes our install bundle fail to find the dll
 if(MSVC)
     find_path(LIBQRENCODE_INCLUDE_DIR qrencode.h REQUIRED)
     find_library(LIBQRENCODE_LIBRARY qrencode REQUIRED)
@@ -367,21 +342,20 @@ endif()
 
 # Find libarchive through CMake packages, mainly for vcpkg
 find_package(LibArchive)
-# CMake packages aren't available in most distributions of libarchive, so fallback to pkg-config
+# CMake packages aren't available in most distributions of libarchive so fall back to pkg-config
 if(NOT LibArchive_FOUND)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(libarchive REQUIRED IMPORTED_TARGET libarchive)
 endif()
 
 find_package(tomlplusplus 3.2.0)
-# fallback to pkgconfig, important especially as many distros package toml++ built with meson
+# fall back to pkg-config, important especially as many distros package toml++ built with meson
 if(NOT tomlplusplus_FOUND)
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(tomlplusplus REQUIRED IMPORTED_TARGET tomlplusplus>=3.2.0)
 endif()
 
 find_package(ZLIB REQUIRED)
-
 
 include(ECMQtDeclareLoggingCategory)
 
@@ -400,25 +374,23 @@ if (NOT APPLE AND (NOT Launcher_UPDATER_GITHUB_REPO STREQUAL "" AND NOT Launcher
 endif()
 
 if(NOT (UNIX AND APPLE))
-    # Install "portable.txt" if selected component is "portable"
+    # Install "portable.txt" if selected componen is "portable"
     install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/${Launcher_Portable_File}" DESTINATION "." COMPONENT portable EXCLUDE_FROM_ALL)
 endif()
 
 if(UNIX AND APPLE)
     set(BINARY_DEST_DIR "${Launcher_Name}.app/Contents/MacOS")
     set(LIBRARY_DEST_DIR "${Launcher_Name}.app/Contents/MacOS")
-    set(PLUGIN_DEST_DIR "${Launcher_Name}.app/Contents/MacOS")
+    set(PLUGIN_DEST_DIR "${Launcher_Name}.app/Contents/Plugins")
     set(FRAMEWORK_DEST_DIR "${Launcher_Name}.app/Contents/Frameworks")
     set(RESOURCES_DEST_DIR "${Launcher_Name}.app/Contents/Resources")
     set(JARS_DEST_DIR "${Launcher_Name}.app/Contents/MacOS/jars")
 
     # Mac bundle settings
     set(MACOSX_BUNDLE_BUNDLE_NAME "${Launcher_DisplayName}")
-    set(MACOSX_BUNDLE_INFO_STRING "${Launcher_DisplayName}: A custom launcher for Minecraft that allows you to easily manage multiple installations of Minecraft at once.")
     set(MACOSX_BUNDLE_GUI_IDENTIFIER "${Launcher_AppID}")
-    set(MACOSX_BUNDLE_BUNDLE_VERSION "${Launcher_VERSION_NAME}")
+    set(MACOSX_BUNDLE_VERSION "${Launcher_VERSION_NAME}")
     set(MACOSX_BUNDLE_SHORT_VERSION_STRING "${Launcher_VERSION_NAME}")
-    set(MACOSX_BUNDLE_LONG_VERSION_STRING "${Launcher_VERSION_NAME}")
     set(MACOSX_BUNDLE_ICON_FILE ${Launcher_Name}.icns)
     set(MACOSX_BUNDLE_COPYRIGHT "${Launcher_Copyright_Mac}")
     # LUX LAUNCHER: macOS updater disabled (empty key + feed URL) per upstream fork policy.
@@ -446,7 +418,7 @@ if(UNIX AND APPLE)
             OUTPUT_STRIP_TRAILING_WHITESPACE
         )
 
-        string(REGEX MATCH "Xcode ([0-9]+\\.[0-9]+)" XCODE_VERSION_MATCH "${XCODE_VERSION_OUTPUT}")
+        string(REGEX MATCH "Xcode ([0-9]+\.[0-9]+)" XCODE_VERSION_MATCH "${XCODE_VERSION_OUTPUT}")
         if(XCODE_VERSION_MATCH)
             set(XCODE_VERSION ${CMAKE_MATCH_1})
         else()
@@ -462,7 +434,6 @@ if(UNIX AND APPLE)
                 OUTPUT "${GENERATED_ASSETS_CAR}"
                 COMMAND ${ACTOOL_EXE} "${ICON_SOURCE}"
                         --compile "${ASSETS_OUT_DIR}"
-                        --output-partial-info-plist /dev/null
                         --app-icon ${Launcher_Name}
                         --enable-on-demand-resources NO
                         --target-device mac
@@ -475,12 +446,11 @@ if(UNIX AND APPLE)
             add_custom_target(compile_assets ALL DEPENDS "${GENERATED_ASSETS_CAR}")
             install(FILES "${GENERATED_ASSETS_CAR}" DESTINATION "${RESOURCES_DEST_DIR}")
         else()
-            message(WARNING "Xcode ${XCODE_VERSION} is too old. Minimum required version is 26.0. Not compiling liquid glass icons.")
+            message(WARNING "Xcode ${XCODE_VERSION} is too old. Minimum required version is 26.0. Not compiling liquibase glass icons.")
         endif()
-
     else()
         message(WARNING "actool not found. Cannot compile macOS app icons.\n"
-                "Install Xcode command line tools: 'xcode-select --install'")
+                        "Install Xcode command line tools: 'xcode-select --install'")
     endif()
 
 
@@ -490,19 +460,7 @@ elseif(UNIX)
     set(BINARY_DEST_DIR "bin")
     set(LIBRARY_DEST_DIR "lib${LIB_SUFFIX}")
     set(JARS_DEST_DIR "share/${Launcher_Name}")
-
-    # Set RPATH
-    SET(Launcher_BINARY_RPATH "$ORIGIN/")
-
-    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${Launcher_Desktop} DESTINATION ${KDE_INSTALL_APPDIR})
-    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${Launcher_MetaInfo} DESTINATION ${KDE_INSTALL_METAINFODIR})
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${Launcher_SVG} DESTINATION "${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps")
-    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${Launcher_PNG_256} DESTINATION "${KDE_INSTALL_ICONDIR}/hicolor/256x256/apps" RENAME "${Launcher_AppID}.png")
-    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${Launcher_MIMEInfo} DESTINATION ${KDE_INSTALL_MIMEDIR})
-
-    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/launcher/qtlogging.ini" DESTINATION "share/${Launcher_Name}")
-
-    set(PLUGIN_DEST_DIR "plugins")
+    set(PLUGINS_DEST_DIR "plugins")
     set(BUNDLE_DEST_DIR ".")
     set(RESOURCES_DEST_DIR ".")
 
@@ -517,7 +475,7 @@ elseif(UNIX)
 elseif(WIN32)
     set(BINARY_DEST_DIR ".")
     set(LIBRARY_DEST_DIR ".")
-    set(PLUGIN_DEST_DIR ".")
+    set(PLUGINS_DEST_DIR ".")
     set(RESOURCES_DEST_DIR ".")
     set(JARS_DEST_DIR "jars")
 else()
@@ -525,7 +483,7 @@ else()
 endif()
 
 
-################################ Included Libs ################################
+####################################### Included Libs #######################################
 
 include(ExternalProject)
 set_directory_properties(PROPERTIES EP_BASE External)
@@ -538,18 +496,17 @@ add_subdirectory(libraries/libnbtplusplus)
 
 add_subdirectory(libraries/launcher) # java based launcher part for Minecraft
 add_subdirectory(libraries/javacheck) # java compatibility checker
-
 add_subdirectory(libraries/rainbow) # Qt extension for colors
-add_subdirectory(libraries/LocalPeer) # fork of a library from Qt solutions
+add_subdirectory(libraries/LocalPeer) # fork of a library from Qt Solutions
 add_subdirectory(libraries/murmur2) # Hash for usage with the CurseForge API
-add_subdirectory(libraries/qdcss) # css parser
+add_subdirectory(libraries/qcss) # css parser
 
-############################### Built Artifacts ###############################
+####################################### Build Artifacts #######################################
 
 add_subdirectory(buildconfig)
 
 if(BUILD_TESTING)
     add_subdirectory(tests)
 endif()
-# NOTE: this must always be last to appease the CMake deity of quirky install command evaluation order.
+# NOTE: this must always be last to appease the CMake quirk of quirky install command evaluation order.
 add_subdirectory(launcher)
